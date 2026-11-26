@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Adoro Pet - Portaria</title>
+  <style>
+    body {
+      background: #142419;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    canvas {
+      background: #3a7536;
+      border: 3px solid #14532d;
+      border-radius: 8px;
+      max-width: 95vw;
+    }
+    .barra {
+      margin-top: 14px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      background: #1e2e24;
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+    button {
+      padding: 10px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #ok { background: #22c55e; color: #052e16; }
+    #ok:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+    #reset { background: #f59e0b; color: #451a03; }
+  </style>
+</head>
+<body>
+
+  <canvas id="c" width="760" height="300"></canvas>
+
+  <div class="barra">
+    <span id="msg">Caminhão chegando na portaria...</span>
+    <button id="ok" type="button" disabled>OK</button>
+    <button id="reset" type="button">Reiniciar</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const btnOk = document.getElementById('ok');
+    const btnReset = document.getElementById('reset');
+    const msg = document.getElementById('msg');
+
+    let x = -120;
+    let liberado = false;
+    let estado = 'CHEGANDO';
+
+    // Coordenadas X e Y de cada árvore
+    const arvores = [
+      { x: 45, y: 42 }, { x: 110, y: 38 }, { x: 285, y: 40 },
+      { x: 360, y: 45 }, { x: 440, y: 38 }, { x: 520, y: 44 },
+      { x: 50, y: 255 }, { x: 130, y: 260 }, { x: 290, y: 255 },
+      { x: 380, y: 262 }, { x: 470, y: 254 }, { x: 545, y: 260 }
+    ];
+
+    btnOk.addEventListener('click', () => {
+      if (estado === 'AGUARDANDO') {
+        liberado = true;
+        estado = 'INDO';
+        btnOk.disabled = true;
+        msg.textContent = 'Liberado! Caminhão indo para a doca Adoro Pet...';
+      }
+    });
+
+    btnReset.addEventListener('click', () => {
+      x = -120;
+      liberado = false;
+      estado = 'CHEGANDO';
+      btnOk.disabled = true;
+      msg.textContent = 'Caminhão chegando na portaria...';
+    });
+
+    function loop() {
+      // Gramado e estrada
+      ctx.fillStyle = '#3a7536';
+      ctx.fillRect(0, 0, 760, 300);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 115, 590, 70);
+
+      // Faixa amarela da estrada
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.moveTo(0, 150);
+      ctx.lineTo(580, 150);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Muro verde e Guarita
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(220, 0, 8, 115);
+      ctx.fillRect(220, 185, 8, 115);
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(170, 68, 56, 42);
+      ctx.fillStyle = '#78350f';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('PORTARIA', 175, 93);
+
+      // Cancela
+      ctx.fillStyle = liberado ? '#22c55e' : '#ef4444';
+      ctx.fillRect(221, liberado ? 75 : 115, 6, liberado ? 40 : 70);
+
+      // Fábrica de Ração Adoro Pet
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(590, 20, 155, 260);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(584, 115, 12, 70);
+
+      // Letreiro Adoro Pet
+      ctx.save();
+      ctx.translate(668, 150);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(-95, -22, 190, 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ADORO PET', 0, 2);
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText('FÁBRICA DE RAÇÃO', 0, 15);
+      ctx.restore();
+
+      // Árvores
+      arvores.forEach(arvore => {
+        ctx.fillStyle = '#14532d';
+        ctx.beginPath();
+        ctx.arc(arvore.x, arvore.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(arvore.x - 5, arvore.y - 5, 12, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Movimento do caminhão
+      if (estado === 'CHEGANDO') {
+        if (x < 95) {
+          x += 2.5;
+        } else {
+          estado = 'AGUARDANDO';
+          btnOk.disabled = false;
+          msg.textContent = 'Aperte OK para liberar a entrada.';
+        }
+      } else if (estado === 'INDO') {
+        if (x < 470) {
+          x += 3;
+        } else {
+          estado = 'DOCA';
+          liberado = false;
+          msg.textContent = 'Caminhão na doca da Adoro Pet!';
+        }
+      }
+
+      // Caminhão
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, 133, 74, 34);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(x + 4, 144, 66, 12);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(x + 77, 136, 30, 28);
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
